@@ -43,6 +43,16 @@ func run():
 	g.start(false)
 	check(g.roster[g.size_team].pilot==2,"second player")
 	g.options[5]=0
+	g.options[1]=1
+	g.start(false)
+	g.clock=70
+	var exposed=g.roster[0]
+	var hp=exposed.hp
+	g.step(.05)
+	check(exposed.hp<hp and g.radius<2,"storm damage")
+	g.hurt(exposed,999)
+	g.step(.05)
+	check(exposed.dead>1000 and not exposed.node.visible,"no royale respawn")
 	for size_i in 3:
 		for mode in 3:
 			g.options=[size_i,mode,0,0,1,0]

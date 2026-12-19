@@ -38,6 +38,7 @@ jobs:
           godot --headless --editor --import
           timeout 120 godot --headless -s tests/run.gd | tee test-report.txt
           grep -q 'failures 0' test-report.txt
+          timeout 60 godot --headless -s tests/touch.gd
       - name: Export browser game
         working-directory: Mechana
         run: |

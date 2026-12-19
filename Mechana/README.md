@@ -34,5 +34,6 @@ From this folder run the following commands.
 
     godot --headless --editor --import
     godot --headless -s tests/run.gd
+    godot --headless -s tests/touch.gd
 
 The tests exercise combat simulations, capture, contest, recapture, cover, repair, transformations, progression and local player allocation. A headless run does not measure mobile frame rate or check the physical touch screen.

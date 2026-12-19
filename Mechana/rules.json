@@ -1,0 +1,13 @@
+{
+ "sectors": [[-18,-8],[0,0],[18,8]],
+ "capture_seconds": 2.4,
+ "capture_radius": 3.4,
+ "hold_points_per_second": 1,
+ "kill_points": 5,
+ "respawn_seconds": 4,
+ "loot_seconds": 12,
+ "xp_per_level": 60,
+ "storm_delay": 2,
+ "storm_close_seconds": 58,
+ "storm_damage": 14
+}

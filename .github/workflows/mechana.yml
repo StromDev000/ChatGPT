@@ -1,0 +1,73 @@
+name: Mechana Android and Web
+on:
+  push:
+    branches: [feature/mechana-crossfire]
+    paths: ["Mechana/**", ".github/workflows/mechana.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Godot editor and templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          base=https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable
+          curl -fsSLO --retry 3 "$base/SHA512-SUMS.txt"
+          for file in Godot_v4.5.1-stable_linux.x86_64.zip Godot_v4.5.1-stable_export_templates.tpz; do
+            curl -fsSLO --retry 3 "$base/$file"
+            grep -F "$file" SHA512-SUMS.txt | sha512sum --check -
+          done
+          unzip -q Godot_v4.5.1-stable_linux.x86_64.zip
+          mv Godot_v4.5.1-stable_linux.x86_64 godot
+          chmod +x godot
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          dest="$HOME/.local/share/godot/export_templates/4.5.1.stable"
+          mkdir -p "$dest"
+          unzip -qj Godot_v4.5.1-stable_export_templates.tpz 'templates/android_debug.apk' 'templates/web*.zip' -d "$dest"
+      - name: Import and test
+        working-directory: Mechana
+        run: |
+          godot --headless --editor --import
+          timeout 120 godot --headless -s tests/run.gd | tee test-report.txt
+          grep -q 'failures 0' test-report.txt
+      - name: Export browser game
+        working-directory: Mechana
+        run: |
+          mkdir -p build/web
+          godot --headless --export-debug Web build/web/index.html
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mechana-Web
+          path: Mechana/build/web/
+          if-no-files-found: error
+      - name: Export disposable-key Android debug build
+        working-directory: Mechana
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          mkdir -p "$HOME/.config/godot"
+          keytool -genkeypair -keystore "$RUNNER_TEMP/debug.keystore" -alias androiddebugkey -storepass android -keypass android -keyalg RSA -validity 365 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.5.tres" <<SETTINGS
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$RUNNER_TEMP/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          SETTINGS
+          godot --headless --export-debug Android build/Mechana.apk
+          "$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)" verify build/Mechana.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mechana-Android-debug
+          path: Mechana/build/Mechana.apk
+          if-no-files-found: error
